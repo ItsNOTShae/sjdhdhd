@@ -1,0 +1,184 @@
+# sjdhdhd
+A fake live chat to respond in real time.
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jazmine Jackson | The Real Experience</title>
+    <style>
+        :root {
+            --tt-pink: #ff0050; --tt-blue: #00f2ea;
+            --ig-grad: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+            --tw-purple: #9146FF;
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%; width: 100%;
+            background: #000; font-family: 'Inter', -apple-system, sans-serif;
+            color: #fff; overflow: hidden;
+        }
+
+        /* 1. REAL CAMERA / BACKGROUND */
+        #cam-feed {
+            position: absolute; width: 100%; height: 100%;
+            object-fit: cover; z-index: 1; background: #111;
+        }
+
+        /* 2. DYNAMIC UI OVERLAY */
+        .overlay {
+            position: absolute; inset: 0; z-index: 10;
+            display: flex; flex-direction: column;
+            padding: 20px; pointer-events: none;
+        }
+
+        /* 3. MODE-SPECIFIC LAYOUTS */
+        .mode-TT #chat { align-self: center; width: 85%; bottom: 80px; }
+        .mode-IG #chat { align-self: flex-start; width: 300px; bottom: 100px; }
+        .mode-TW #chat { align-self: flex-end; width: 320px; height: 80%; background: rgba(0,0,0,0.4); border-left: 1px solid #333; }
+
+        /* 4. THE UNIFIED CHAT */
+        #chat {
+            position: absolute; display: flex; flex-direction: column-reverse;
+            overflow: hidden; pointer-events: auto; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .msg {
+            padding: 8px 12px; margin-bottom: 6px; border-radius: 12px;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+            animation: popIn 0.3s ease-out forwards; font-size: 14px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5); line-height: 1.4;
+        }
+
+        .user { font-weight: 800; margin-right: 6px; color: #bbb; }
+
+        /* 5. INTERACTIVE ELEMENTS */
+        .gift-alert {
+            position: fixed; top: 15%; right: -300px;
+            background: rgba(0,0,0,0.9); border: 2px solid var(--tt-blue);
+            padding: 10px 20px; border-radius: 50px; display: flex; align-items: center;
+            gap: 10px; transition: 0.5s; z-index: 100;
+        }
+
+        #controls {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 10px; pointer-events: auto; z-index: 1000;
+        }
+
+        .btn {
+            background: #fff; color: #000; border: none; padding: 10px 18px;
+            border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 12px;
+        }
+
+        @keyframes popIn { 
+            0% { opacity: 0; transform: scale(0.9) translateY(10px); } 
+            100% { opacity: 1; transform: scale(1) translateY(0); } 
+        }
+
+        .live-tag {
+            background: red; padding: 2px 8px; border-radius: 4px; font-weight: 900;
+        }
+    </style>
+</head>
+<body class="mode-TT">
+
+    <video id="cam-feed" autoplay playsinline muted></video>
+
+    <div class="overlay">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <span class="live-tag">LIVE</span>
+                <span id="view-count" style="margin-left: 10px; font-weight: 200;">842,102</span>
+            </div>
+            <button id="end-btn" style="background: transparent; border: none; color: white; cursor: pointer;" onclick="location.reload()">End Stream</button>
+        </div>
+
+        <div id="chat"></div>
+    </div>
+
+    <div id="controls">
+        <button class="btn" onclick="setMode('TT')">TikTok</button>
+        <button class="btn" onclick="setMode('IG')">Instagram</button>
+        <button class="btn" onclick="setMode('TW')">Twitch</button>
+        <button class="btn" id="mic-btn" style="background: var(--tt-blue)" onclick="startListening()">🎤 Speak to Fans</button>
+    </div>
+
+    <script>
+        const chat = document.getElementById('chat');
+        const viewDisplay = document.getElementById('view-count');
+        
+        const loreResponses = {
+            "default": ["Post Eli!!", "DREWMINE REIGN", "Nike Trendz is fire", "The Shutdown movie delay is criminal", "Stays love you!", "Soona better stay gone"],
+            "baby": ["HE'S SO CUTE", "Momma Jaz era!", "Eli Owen Starkey is a legend already", "Is he sleeping?", "🍼🍼🍼"],
+            "drew": ["Where is your husband??", "Drew is definitely holding the camera", "The hard launch was everything", "Best couple 2026", "❤️❤️❤️"],
+            "shutdown": ["RELASE THE MOVIE", "Owen and Bianca forever", "The government is scared of this film!", "Is it a thriller?"]
+        };
+
+        function setMode(mode) {
+            document.body.className = 'mode-' + mode;
+            // Clear chat for fresh mode transition
+            chat.innerHTML = "";
+        }
+
+        function addMessage(category = "default") {
+            const list = loreResponses[category];
+            const text = list[Math.floor(Math.random() * list.length)];
+            const user = "user_" + Math.floor(Math.random() * 999);
+            
+            const msg = document.createElement('div');
+            msg.className = 'msg';
+            msg.innerHTML = `<span class="user">@${user}</span> ${text}`;
+            chat.prepend(msg);
+
+            if(chat.children.length > 12) chat.removeChild(chat.children[chat.children.length - 1]);
+        }
+
+        // Random activity when not speaking
+        setInterval(() => addMessage(), 3000);
+
+        // Speech Recognition for REAL interactivity
+        function startListening() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return alert("Speech Recognition not supported in this browser.");
+
+            const recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.onstart = () => { document.getElementById('mic-btn').innerText = "Fans are listening..."; };
+            
+            recognition.onresult = (event) => {
+                const speech = event.results[0][0].transcript.toLowerCase();
+                console.log("Jaz said:", speech);
+
+                // React to Keywords
+                if(speech.includes("eli") || speech.includes("baby")) {
+                    for(let i=0; i<5; i++) setTimeout(() => addMessage("baby"), i * 200);
+                } else if(speech.includes("drew") || speech.includes("husband") || speech.includes("marriage")) {
+                    for(let i=0; i<5; i++) setTimeout(() => addMessage("drew"), i * 200);
+                } else if(speech.includes("movie") || speech.includes("shutdown")) {
+                    for(let i=0; i<5; i++) setTimeout(() => addMessage("shutdown"), i * 200);
+                } else {
+                    addMessage(); // Generic reaction to speaking
+                    addMessage();
+                }
+            };
+
+            recognition.onend = () => { document.getElementById('mic-btn').innerText = "🎤 Speak to Fans"; };
+            recognition.start();
+        }
+
+        // View count jitter
+        setInterval(() => {
+            let v = parseInt(viewDisplay.innerText.replace(/,/g, ''));
+            v += Math.floor(Math.random() * 40) - 20;
+            viewDisplay.innerText = v.toLocaleString();
+        }, 2000);
+
+        // Start camera automatically
+        navigator.mediaDevices.getUserMedia({ video: true }).then(s => {
+            document.getElementById('cam-feed').srcObject = s;
+        });
+    </script>
+</body>
+</html>
